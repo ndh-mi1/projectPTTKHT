@@ -567,3 +567,451 @@ class LocalSQLiteM1Repository:
                     )
                     expired_count += 1
         return expired_count
+
+
+class SupabaseM1Repository:
+    """Repository kết nối Supabase Cloud (PostgreSQL + RPC + Auth Admin) cho Module 1."""
+
+    def __init__(self, supabase_url: str, service_role_key: str) -> None:
+        from supabase import create_client
+
+        self._client = create_client(supabase_url, service_role_key)
+        self._login_attempts: dict[str, tuple[int, datetime | None]] = {}
+
+    # --- Staff ---
+    def _attach_attempts(self, row: dict | None) -> dict | None:
+        if row is None:
+            return None
+        attempts, lock_until = self._login_attempts.get(row["ma_nv"], (0, None))
+        return {
+            **row,
+            "so_lan_sai": attempts,
+            "khoa_den": lock_until.isoformat() if lock_until else None,
+        }
+
+    def get_staff_by_username(self, ten_dang_nhap: str) -> dict | None:
+        res = (
+            self._client.table("nhan_vien")
+            .select("*")
+            .eq("ten_dang_nhap", ten_dang_nhap)
+            .limit(1)
+            .execute()
+        )
+        return self._attach_attempts(res.data[0]) if res.data else None
+
+    def get_staff_by_id(self, ma_nv: str) -> dict | None:
+        res = (
+            self._client.table("nhan_vien")
+            .select("*")
+            .eq("ma_nv", ma_nv)
+            .limit(1)
+            .execute()
+        )
+        return self._attach_attempts(res.data[0]) if res.data else None
+
+    def list_staff(self) -> list[dict]:
+        res = self._client.table("nhan_vien").select("*").order("created_at").execute()
+        return res.data or []
+
+    def create_staff(
+        self,
+        *,
+        auth_user_id: str,
+        ho_ten: str,
+        ten_dang_nhap: str,
+        vai_tro: UserRole,
+        so_dien_thoai: str | None,
+        ma_nv: str | None = None,
+    ) -> dict:
+        payload = {
+            "auth_user_id": auth_user_id,
+            "ho_ten": ho_ten,
+            "ten_dang_nhap": ten_dang_nhap,
+            "vai_tro": vai_tro.value,
+            "so_dien_thoai": so_dien_thoai,
+            "trang_thai": True,
+        }
+        if ma_nv:
+            payload["ma_nv"] = ma_nv
+        res = self._client.table("nhan_vien").insert(payload).execute()
+        return res.data[0]
+
+    def update_staff(self, ma_nv: str, fields: dict) -> dict | None:
+        if not fields:
+            return self.get_staff_by_id(ma_nv)
+        clean = dict(fields)
+        if "trang_thai" in clean:
+            clean["trang_thai"] = bool(clean["trang_thai"])
+        clean["updated_at"] = datetime.now(timezone.utc).isoformat()
+        res = self._client.table("nhan_vien").update(clean).eq("ma_nv", ma_nv).execute()
+        return res.data[0] if res.data else None
+
+    def update_login_attempts(self, ma_nv: str, so_lan_sai: int, khoa_den: datetime | None) -> None:
+        self._login_attempts[ma_nv] = (so_lan_sai, khoa_den)
+
+    # --- Areas ---
+    def list_areas(self) -> list[dict]:
+        areas = self._client.table("khu_vuc").select("*").order("thu_tu").execute().data or []
+        tables = self._client.table("ban").select("ma_khu_vuc,trang_thai").execute().data or []
+        counts: dict[str, tuple[int, int]] = {}
+        for t in tables:
+            kv_id = t["ma_khu_vuc"]
+            total, empty = counts.get(kv_id, (0, 0))
+            counts[kv_id] = (total + 1, empty + (1 if t["trang_thai"] == "TRONG" else 0))
+        return [
+            {
+                **a,
+                "tong_ban": counts.get(a["ma_khu_vuc"], (0, 0))[0],
+                "ban_trong": counts.get(a["ma_khu_vuc"], (0, 0))[1],
+            }
+            for a in areas
+        ]
+
+    def get_area(self, ma_khu_vuc: str) -> dict | None:
+        res = self._client.table("khu_vuc").select("*").eq("ma_khu_vuc", ma_khu_vuc).limit(1).execute()
+        if not res.data:
+            return None
+        tables = (
+            self._client.table("ban")
+            .select("trang_thai")
+            .eq("ma_khu_vuc", ma_khu_vuc)
+            .execute()
+            .data
+            or []
+        )
+        return {
+            **res.data[0],
+            "tong_ban": len(tables),
+            "ban_trong": sum(1 for t in tables if t["trang_thai"] == "TRONG"),
+        }
+
+    def get_area_by_name(self, ten_khu_vuc: str) -> dict | None:
+        res = (
+            self._client.table("khu_vuc")
+            .select("*")
+            .ilike("ten_khu_vuc", ten_khu_vuc.strip())
+            .limit(1)
+            .execute()
+        )
+        return res.data[0] if res.data else None
+
+    def create_area(self, *, ten_khu_vuc: str, mo_ta: str | None, thu_tu: int) -> dict:
+        res = (
+            self._client.table("khu_vuc")
+            .insert({"ten_khu_vuc": ten_khu_vuc.strip(), "mo_ta": mo_ta, "thu_tu": thu_tu})
+            .execute()
+        )
+        return self.get_area(res.data[0]["ma_khu_vuc"])
+
+    def update_area(self, ma_khu_vuc: str, fields: dict) -> dict | None:
+        if fields:
+            self._client.table("khu_vuc").update(fields).eq("ma_khu_vuc", ma_khu_vuc).execute()
+        return self.get_area(ma_khu_vuc)
+
+    def delete_area(self, ma_khu_vuc: str) -> None:
+        self._client.table("khu_vuc").delete().eq("ma_khu_vuc", ma_khu_vuc).execute()
+
+    # --- Tables ---
+    def _area_map(self) -> dict[str, tuple[str, int]]:
+        rows = self._client.table("khu_vuc").select("ma_khu_vuc,ten_khu_vuc,thu_tu").execute().data or []
+        return {r["ma_khu_vuc"]: (r["ten_khu_vuc"], int(r["thu_tu"])) for r in rows}
+
+    def list_tables(self, ma_khu_vuc: str | None = None, trang_thai: TableStatus | None = None) -> list[dict]:
+        q = self._client.table("ban").select("*")
+        if ma_khu_vuc:
+            q = q.eq("ma_khu_vuc", ma_khu_vuc)
+        if trang_thai:
+            q = q.eq("trang_thai", trang_thai.value)
+        rows = q.order("so_ban").execute().data or []
+        amap = self._area_map()
+        enriched = [{**r, "ten_khu_vuc": amap.get(r["ma_khu_vuc"], (None, 99))[0]} for r in rows]
+        enriched.sort(key=lambda r: (amap.get(r["ma_khu_vuc"], ("", 99))[1], r["so_ban"]))
+        return enriched
+
+    def get_table(self, ma_ban: str) -> dict | None:
+        res = self._client.table("ban").select("*").eq("ma_ban", ma_ban).limit(1).execute()
+        if not res.data:
+            return None
+        row = res.data[0]
+        amap = self._area_map()
+        return {**row, "ten_khu_vuc": amap.get(row["ma_khu_vuc"], (None, 99))[0]}
+
+    def get_table_by_code(self, so_ban: str) -> dict | None:
+        res = self._client.table("ban").select("*").ilike("so_ban", so_ban.strip()).limit(1).execute()
+        return res.data[0] if res.data else None
+
+    def create_table(self, *, so_ban: str, suc_chua: int, ma_khu_vuc: str, ghi_chu: str | None) -> dict:
+        res = (
+            self._client.table("ban")
+            .insert(
+                {
+                    "so_ban": so_ban.strip().upper(),
+                    "suc_chua": suc_chua,
+                    "trang_thai": "TRONG",
+                    "ma_khu_vuc": ma_khu_vuc,
+                    "ghi_chu": ghi_chu,
+                }
+            )
+            .execute()
+        )
+        return self.get_table(res.data[0]["ma_ban"])
+
+    def update_table(self, ma_ban: str, fields: dict) -> dict | None:
+        if fields:
+            clean = {**fields, "updated_at": datetime.now(timezone.utc).isoformat()}
+            self._client.table("ban").update(clean).eq("ma_ban", ma_ban).execute()
+        return self.get_table(ma_ban)
+
+    def delete_table(self, ma_ban: str) -> None:
+        self._client.table("ban").delete().eq("ma_ban", ma_ban).execute()
+
+    def set_tables_status(self, ban_ids: list[str], status: TableStatus) -> list[dict]:
+        self._client.rpc(
+            "fn_m1_set_table_status",
+            {"p_ban_ids": ban_ids, "p_status": status.value},
+        ).execute()
+        rows = self._client.table("ban").select("*").in_("ma_ban", ban_ids).execute().data or []
+        amap = self._area_map()
+        return [{**r, "ten_khu_vuc": amap.get(r["ma_khu_vuc"], (None, 99))[0]} for r in rows]
+
+    # --- Customers & Reservations ---
+    def upsert_customer(self, ten_kh: str, so_dien_thoai: str) -> dict:
+        phone = so_dien_thoai.strip()
+        existing = self._client.table("khach_hang").select("*").eq("so_dien_thoai", phone).limit(1).execute()
+        if existing.data:
+            row = existing.data[0]
+            if ten_kh.strip() and ten_kh.strip() != row["ten_kh"]:
+                updated = (
+                    self._client.table("khach_hang")
+                    .update({"ten_kh": ten_kh.strip()})
+                    .eq("ma_kh", row["ma_kh"])
+                    .execute()
+                )
+                return updated.data[0]
+            return row
+        created = (
+            self._client.table("khach_hang")
+            .insert({"ten_kh": ten_kh.strip(), "so_dien_thoai": phone})
+            .execute()
+        )
+        return created.data[0]
+
+    def _enrich_reservations(self, rows: list[dict]) -> list[dict]:
+        if not rows:
+            return []
+        tables = {t["ma_ban"]: t for t in (self._client.table("ban").select("*").execute().data or [])}
+        amap = self._area_map()
+        custs = {c["ma_kh"]: c for c in (self._client.table("khach_hang").select("*").execute().data or [])}
+        result = []
+        for r in rows:
+            tbl = tables.get(r["ma_ban"], {})
+            cust = custs.get(r["ma_kh"], {})
+            result.append(
+                {
+                    **r,
+                    "so_ban": tbl.get("so_ban", ""),
+                    "ten_khu_vuc": amap.get(tbl.get("ma_khu_vuc", ""), (None, 99))[0],
+                    "ten_kh": cust.get("ten_kh", ""),
+                    "so_dien_thoai": cust.get("so_dien_thoai", ""),
+                }
+            )
+        return result
+
+    def list_reservations(self, trang_thai: ReservationStatus | None = None) -> list[dict]:
+        q = self._client.table("dat_ban").select("*")
+        if trang_thai:
+            q = q.eq("trang_thai", trang_thai.value)
+        rows = q.order("thoi_gian_den").execute().data or []
+        return self._enrich_reservations(rows)
+
+    def get_reservation(self, ma_dat_ban: str) -> dict | None:
+        res = self._client.table("dat_ban").select("*").eq("ma_dat_ban", ma_dat_ban).limit(1).execute()
+        if not res.data:
+            return None
+        return self._enrich_reservations(res.data)[0]
+
+    def find_active_reservations_for_table(self, ma_ban: str) -> list[dict]:
+        res = (
+            self._client.table("dat_ban")
+            .select("*")
+            .eq("ma_ban", ma_ban)
+            .eq("trang_thai", "CHO_DEN")
+            .execute()
+        )
+        return res.data or []
+
+    def create_reservation(
+        self,
+        *,
+        ma_ban: str,
+        ma_kh: str,
+        ma_nv: str | None,
+        thoi_gian_den: datetime,
+        so_khach: int,
+        ghi_chu: str | None,
+    ) -> dict:
+        payload = {
+            "ma_ban": ma_ban,
+            "ma_kh": ma_kh,
+            "ma_nv": ma_nv,
+            "thoi_gian_den": thoi_gian_den.isoformat(),
+            "so_khach": so_khach,
+            "trang_thai": "CHO_DEN",
+            "ghi_chu": ghi_chu,
+        }
+        res = self._client.table("dat_ban").insert(payload).execute()
+        table = self.get_table(ma_ban)
+        if table and table["trang_thai"] == "TRONG":
+            self.set_tables_status([ma_ban], TableStatus.DA_DAT)
+        return self.get_reservation(res.data[0]["ma_dat_ban"])
+
+    def update_reservation_status(self, ma_dat_ban: str, trang_thai: ReservationStatus) -> dict | None:
+        self._client.table("dat_ban").update(
+            {"trang_thai": trang_thai.value, "updated_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("ma_dat_ban", ma_dat_ban).execute()
+        return self.get_reservation(ma_dat_ban)
+
+    def expire_overdue_reservations(self, *, hold_minutes: int = 15, now: datetime | None = None) -> int:
+        res = self._client.rpc("fn_m1_expire_overdue_reservations", {}).execute()
+        return int(res.data or 0)
+
+    # --- Seed dữ liệu mẫu lên Supabase Cloud (idempotent) ---
+    def seed_if_empty(self) -> dict[str, int]:
+        existing_staff = self._client.table("nhan_vien").select("ma_nv", count="exact").execute()
+        if (existing_staff.count or 0) > 0:
+            return {"already_seeded": 1}
+
+        now = datetime.now(timezone.utc)
+        staff_seed = [
+            ("11111111-1111-1111-1111-111111111101", "Nguyễn Đình Huy", "quanly01", "QUAN_LY", "0901000001", True),
+            ("11111111-1111-1111-1111-111111111102", "Nguyễn Công Huy", "phucvu01", "PHUC_VU", "0901000002", True),
+            ("11111111-1111-1111-1111-111111111103", "Nguyễn Hoàng Long", "bep01", "BEP_QUAY_BIA", "0901000003", True),
+            ("11111111-1111-1111-1111-111111111104", "Hoàng Quốc Việt", "thungan01", "THU_NGAN", "0901000004", True),
+            ("11111111-1111-1111-1111-111111111105", "Trần Văn Khóa", "nghiviec01", "PHUC_VU", "0901000005", False),
+        ]
+
+        # Tìm danh sách auth users hiện có để tránh lỗi trùng email nếu chạy lại
+        auth_by_email: dict[str, str] = {}
+        try:
+            users = self._client.auth.admin.list_users()
+            for u in users:
+                if getattr(u, "email", None):
+                    auth_by_email[u.email] = str(u.id)
+        except Exception:
+            pass
+
+        for ma_nv, ho_ten, username, role, phone, active in staff_seed:
+            email = f"{username}@biahoi.local"
+            auth_id = auth_by_email.get(email)
+            if not auth_id:
+                created_auth = self._client.auth.admin.create_user(
+                    {
+                        "email": email,
+                        "password": "123456",
+                        "email_confirm": True,
+                        "app_metadata": {
+                            "vai_tro": role,
+                            "ma_nv": ma_nv,
+                            "ten_dang_nhap": username,
+                            "ho_ten": ho_ten,
+                        },
+                    }
+                )
+                auth_id = str(created_auth.user.id)
+            else:
+                self._client.auth.admin.update_user_by_id(
+                    auth_id,
+                    {
+                        "app_metadata": {
+                            "vai_tro": role,
+                            "ma_nv": ma_nv,
+                            "ten_dang_nhap": username,
+                            "ho_ten": ho_ten,
+                        }
+                    },
+                )
+            self._client.table("nhan_vien").insert(
+                {
+                    "ma_nv": ma_nv,
+                    "auth_user_id": auth_id,
+                    "ho_ten": ho_ten,
+                    "ten_dang_nhap": username,
+                    "vai_tro": role,
+                    "so_dien_thoai": phone,
+                    "trang_thai": active,
+                }
+            ).execute()
+
+        areas = [
+            ("22222222-2222-2222-2222-222222222201", "Sân vườn", "Khu vực thoáng mát ngoài trời, gần quầy rót bia hơi", 1),
+            ("22222222-2222-2222-2222-222222222202", "Trong nhà", "Phòng điều hòa tầng 1, thuận tiện tránh mưa gió", 2),
+            ("22222222-2222-2222-2222-222222222203", "Phòng VIP", "Phòng riêng yên tĩnh cho nhóm khách đặt tiệc, tiếp khách", 3),
+        ]
+        self._client.table("khu_vuc").insert(
+            [{"ma_khu_vuc": a[0], "ten_khu_vuc": a[1], "mo_ta": a[2], "thu_tu": a[3]} for a in areas]
+        ).execute()
+
+        sv, tn, vip = areas[0][0], areas[1][0], areas[2][0]
+        tables = [
+            ("33333333-3333-3333-3333-333333333301", "SV01", 4, "DANG_PHUC_VU", sv, "Gần quầy bia"),
+            ("33333333-3333-3333-3333-333333333302", "SV02", 4, "TRONG", sv, None),
+            ("33333333-3333-3333-3333-333333333303", "SV03", 6, "DA_DAT", sv, "Khách quen anh Minh"),
+            ("33333333-3333-3333-3333-333333333304", "SV04", 6, "CHO_THANH_TOAN", sv, None),
+            ("33333333-3333-3333-3333-333333333305", "SV05", 6, "TRONG", sv, None),
+            ("33333333-3333-3333-3333-333333333306", "TN01", 4, "TRONG", tn, "Gần cửa sổ"),
+            ("33333333-3333-3333-3333-333333333307", "TN02", 4, "DANG_PHUC_VU", tn, None),
+            ("33333333-3333-3333-3333-333333333308", "TN03", 6, "TRONG", tn, None),
+            ("33333333-3333-3333-3333-333333333309", "TN04", 8, "TRONG", tn, "Ghép đôi được"),
+            ("33333333-3333-3333-3333-333333333310", "TN05", 8, "DA_DAT", tn, "Đoàn công ty đặt"),
+            ("33333333-3333-3333-3333-333333333311", "VIP01", 10, "TRONG", vip, "Có TV"),
+            ("33333333-3333-3333-3333-333333333312", "VIP02", 12, "TRONG", vip, "Phòng lớn"),
+        ]
+        self._client.table("ban").insert(
+            [
+                {
+                    "ma_ban": t[0],
+                    "so_ban": t[1],
+                    "suc_chua": t[2],
+                    "trang_thai": t[3],
+                    "ma_khu_vuc": t[4],
+                    "ghi_chu": t[5],
+                }
+                for t in tables
+            ]
+        ).execute()
+
+        customers = [
+            ("44444444-4444-4444-4444-444444444401", "Anh Minh (Công ty Xây dựng)", "0912345678", "Hay ngồi sân vườn"),
+            ("44444444-4444-4444-4444-444444444402", "Chị Lan (Đặt bàn trưa/tối)", "0987654321", "Ưu tiên trong nhà"),
+        ]
+        self._client.table("khach_hang").insert(
+            [
+                {"ma_kh": c[0], "ten_kh": c[1], "so_dien_thoai": c[2], "ghi_chu": c[3]}
+                for c in customers
+            ]
+        ).execute()
+
+        reservations = [
+            {
+                "ma_dat_ban": "55555555-5555-5555-5555-555555555501",
+                "ma_ban": "33333333-3333-3333-3333-333333333310",
+                "ma_kh": customers[1][0],
+                "ma_nv": staff_seed[1][0],
+                "thoi_gian_den": (now + timedelta(minutes=45)).isoformat(),
+                "so_khach": 6,
+                "trang_thai": "CHO_DEN",
+                "ghi_chu": "Chuẩn bị trước 1 bình bia 3L",
+            },
+            {
+                "ma_dat_ban": "55555555-5555-5555-5555-555555555502",
+                "ma_ban": "33333333-3333-3333-3333-333333333303",
+                "ma_kh": customers[0][0],
+                "ma_nv": staff_seed[1][0],
+                "thoi_gian_den": (now - timedelta(minutes=20)).isoformat(),
+                "so_khach": 5,
+                "trang_thai": "CHO_DEN",
+                "ghi_chu": "Khách hẹn 20 phút trước chưa tới",
+            },
+        ]
+        self._client.table("dat_ban").insert(reservations).execute()
+        return {"nhan_vien": 5, "khu_vuc": 3, "ban": 12, "khach_hang": 2, "dat_ban": 2}

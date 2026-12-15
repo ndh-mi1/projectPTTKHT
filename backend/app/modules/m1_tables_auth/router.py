@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.core.config import get_settings
 from app.core.security import CurrentUser, UserRole, get_current_user, require_roles
-from app.modules.m1_tables_auth.repository import LocalSQLiteM1Repository
+from app.modules.m1_tables_auth.repository import LocalSQLiteM1Repository, SupabaseM1Repository
 from app.modules.m1_tables_auth.schemas import (
     AreaCreate,
     AreaResponse,
@@ -34,12 +34,16 @@ from app.proxies.supabase_auth_proxy import SupabaseAuthProxy
 router = APIRouter(tags=["M1 - Khu vực, Bàn, Đặt bàn & Auth"])
 
 _settings = get_settings()
-_default_repo = LocalSQLiteM1Repository(_settings.local_db_path)
-_default_proxy = SupabaseAuthProxy(
-    settings=_settings,
-    local_hash_getter=_default_repo.get_local_password_hash,
-    local_hash_setter=_default_repo.save_local_auth_user,
-)
+if _settings.is_supabase_auth_enabled and _settings.supabase_service_role_key:
+    _default_repo = SupabaseM1Repository(_settings.supabase_url, _settings.supabase_service_role_key)
+    _default_proxy = SupabaseAuthProxy(settings=_settings)
+else:
+    _default_repo = LocalSQLiteM1Repository(_settings.local_db_path)
+    _default_proxy = SupabaseAuthProxy(
+        settings=_settings,
+        local_hash_getter=_default_repo.get_local_password_hash,
+        local_hash_setter=_default_repo.save_local_auth_user,
+    )
 _default_service = M1TableAuthService(repo=_default_repo, auth_proxy=_default_proxy, settings=_settings)
 
 
