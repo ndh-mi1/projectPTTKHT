@@ -1,5 +1,6 @@
 """Xác thực JWT Supabase & phân quyền RBAC 4 vai trò."""
 
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Annotated
 
@@ -18,29 +19,68 @@ class UserRole(str, Enum):
     QUAN_LY = "QUAN_LY"
 
 
+ROLE_DEFAULT_REDIRECT: dict[UserRole, str] = {
+    UserRole.PHUC_VU: "/tables",
+    UserRole.THU_NGAN: "/tables",
+    UserRole.QUAN_LY: "/tables",
+    UserRole.BEP_QUAY_BIA: "/kds",
+}
+
+
 class CurrentUser(BaseModel):
-    """Thông tin người dùng đã xác thực từ JWT."""
+    """Thông tin người dùng đã xác thực từ Bearer JWT."""
 
     user_id: str
     email: str | None = None
     vai_tro: UserRole
     ma_nv: str | None = None
+    ten_dang_nhap: str | None = None
+    ho_ten: str | None = None
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
+def create_access_token(
+    *,
+    auth_user_id: str,
+    ma_nv: str,
+    ten_dang_nhap: str,
+    ho_ten: str,
+    vai_tro: UserRole,
+    email: str,
+    settings: Settings,
+) -> str:
+    """Ký JWT HS256 tương thích cấu trúc claims chuẩn Supabase Auth."""
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": auth_user_id,
+        "aud": "authenticated",
+        "email": email,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=settings.jwt_expire_minutes)).timestamp()),
+        "app_metadata": {
+            "vai_tro": vai_tro.value,
+            "ma_nv": ma_nv,
+            "ten_dang_nhap": ten_dang_nhap,
+            "ho_ten": ho_ten,
+        },
+    }
+    return jwt.encode(payload, settings.effective_jwt_secret, algorithm="HS256")
+
+
 def decode_supabase_jwt(token: str, settings: Settings) -> CurrentUser:
-    """Giải mã và xác thực JWT do Supabase Auth cấp."""
-    if not settings.supabase_jwt_secret:
+    """Giải mã và xác thực JWT do Supabase Auth (hoặc Local Auth) cấp."""
+    secret = settings.effective_jwt_secret
+    if not secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="SUPABASE_JWT_SECRET chưa được cấu hình",
+            detail="JWT secret chưa được cấu hình",
         )
     try:
         payload = jwt.decode(
             token,
-            settings.supabase_jwt_secret,
+            secret,
             algorithms=["HS256"],
             audience="authenticated",
         )
@@ -73,6 +113,8 @@ def decode_supabase_jwt(token: str, settings: Settings) -> CurrentUser:
         email=payload.get("email"),
         vai_tro=role,
         ma_nv=app_meta.get("ma_nv"),
+        ten_dang_nhap=app_meta.get("ten_dang_nhap"),
+        ho_ten=app_meta.get("ho_ten"),
     )
 
 
