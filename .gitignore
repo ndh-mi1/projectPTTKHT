@@ -17,6 +17,11 @@ __pycache__/
 backend/.env
 frontend/.env.local
 
+# Local demo databases
+*.db
+*.sqlite
+*.sqlite3
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

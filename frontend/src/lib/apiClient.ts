@@ -1,3 +1,4 @@
+import { getAccessToken } from "./auth";
 import { getSupabaseClient } from "./supabase";
 
 const API_BASE_URL =
@@ -12,18 +13,20 @@ export class ApiError extends Error {
 }
 
 /**
- * Wrapper gọi FastAPI tự động gắn Bearer JWT từ Supabase session.
+ * Wrapper gọi FastAPI tự động gắn Bearer JWT từ session hiện tại.
  */
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const supabase = getSupabaseClient();
-  let token: string | undefined;
+  let token = getAccessToken() ?? undefined;
 
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    token = data.session?.access_token;
+  if (!token) {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      token = data.session?.access_token;
+    }
   }
 
   const headers = new Headers(options.headers);
@@ -45,6 +48,8 @@ export async function apiFetch<T>(
       const errBody = await response.json();
       if (typeof errBody?.detail === "string") {
         message = errBody.detail;
+      } else if (Array.isArray(errBody?.detail) && errBody.detail[0]?.msg) {
+        message = String(errBody.detail[0].msg);
       }
     } catch {
       // Bỏ qua nếu body không phải JSON
