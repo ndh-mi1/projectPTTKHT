@@ -4,7 +4,7 @@
 - **Bảo vệ `main`:** Không commit/push trực tiếp lên `main`. Luôn tách nhánh từ `main` mới nhất:
   `git checkout main && git pull origin main && git checkout -b feature/<ten>-<goi>-<viec>`
   *(Ví dụ: `feature/long-c-init-db-workflow`, `feature/long-c-m3-code-tests`.)*
-- **Chiến lược Merge:** Bắt buộc dùng **Merge Commit** (`Create a merge commit`, **KHÔNG Squash** và **KHÔNG Rebase**) để giảng viên chấm lịch sử commit riêng của từng thành viên.
+- **Merge:** Bắt buộc dùng **Merge Commit** (`Create a merge commit`, **KHÔNG Squash** và **KHÔNG Rebase**).
 
 ## 2. Ranh giới Single-Writer (Không sửa đè file đồng đội)
 
