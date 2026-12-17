@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-17T05:00:00.000Z" agent="MI3120-Nhom11-GoiC" version="24.7.17">
+  <diagram id="m3-uc" name="1. Use Case M3">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="uc_title" value="&lt;b&gt;BIỂU ĐỒ USE CASE PHÂN RÃ — PHÂN HỆ 3: THỰC ĐƠN &amp; ĐIỀU PHỐI KDS (GÓI C)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;fontColor=#0a0a0a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="900" height="34" as="geometry"/></mxCell>
+        <mxCell id="uc_sys" value="Phân hệ 3: Thực đơn &amp; KDS (M3)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#fafafa;strokeColor=#0a0a0a;fontStyle=1;fontSize=13;" vertex="1" parent="1"><mxGeometry x="250" y="70" width="660" height="560" as="geometry"/></mxCell>
+        <mxCell id="uc_ql" value="Quản lý" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;" vertex="1" parent="1"><mxGeometry x="80" y="140" width="40" height="75" as="geometry"/></mxCell>
+        <mxCell id="uc_bep" value="NV Bếp / Quầy bia" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#eef8f2;strokeColor=#136f3a;" vertex="1" parent="1"><mxGeometry x="80" y="400" width="40" height="75" as="geometry"/></mxCell>
+        <mxCell id="uc_pv" value="NV Phục vụ (M2)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#fef3f2;strokeColor=#d92b21;" vertex="1" parent="1"><mxGeometry x="1010" y="370" width="40" height="75" as="geometry"/></mxCell>
+        <mxCell id="uc1" value="UC-M3-01: Quản lý danh mục &amp; thực đơn (3.1)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;" vertex="1" parent="1"><mxGeometry x="340" y="120" width="280" height="65" as="geometry"/></mxCell>
+        <mxCell id="uc2" value="UC-M3-02: Cập nhật Còn/Hết món &amp; Tồn ca (3.2 - QT2)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#136f3a;" vertex="1" parent="1"><mxGeometry x="340" y="245" width="290" height="68" as="geometry"/></mxCell>
+        <mxCell id="uc3" value="UC-M3-03: Điều phối Quầy rót bia 1 chạm (3.3)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff8eb;strokeColor=#9a5200;" vertex="1" parent="1"><mxGeometry x="340" y="370" width="280" height="68" as="geometry"/></mxCell>
+        <mxCell id="uc4" value="UC-M3-04: Điều phối Bếp nóng &amp; Báo hết món (3.4)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#d92b21;" vertex="1" parent="1"><mxGeometry x="340" y="495" width="290" height="68" as="geometry"/></mxCell>
+        <mxCell id="uc_login" value="Đăng nhập hệ thống (M1)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f2f2f2;strokeColor=#595959;" vertex="1" parent="1"><mxGeometry x="690" y="180" width="180" height="55" as="geometry"/></mxCell>
+        <mxCell id="ue1" value="" style="endArrow=none;strokeColor=#0a0a0a;" edge="1" parent="1" source="uc_ql" target="uc1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue2" value="" style="endArrow=none;strokeColor=#0a0a0a;" edge="1" parent="1" source="uc_ql" target="uc2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue3" value="" style="endArrow=none;strokeColor=#0a0a0a;" edge="1" parent="1" source="uc_bep" target="uc2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue4" value="" style="endArrow=none;strokeColor=#0a0a0a;" edge="1" parent="1" source="uc_bep" target="uc3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue5" value="" style="endArrow=none;strokeColor=#0a0a0a;" edge="1" parent="1" source="uc_bep" target="uc4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue6" value="Nhận phiếu đợt" style="endArrow=none;strokeColor=#d92b21;" edge="1" parent="1" source="uc_pv" target="uc3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue7" value="Nhận phiếu đợt" style="endArrow=none;strokeColor=#d92b21;" edge="1" parent="1" source="uc_pv" target="uc4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue_inc" value="«include»" style="endArrow=open;dashed=1;strokeColor=#595959;html=1;" edge="1" parent="1" source="uc1" target="uc_login"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ue_ext" value="«extend» (khi HET_MON)" style="endArrow=open;dashed=1;strokeColor=#b42318;html=1;" edge="1" parent="1" source="uc4" target="uc2"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="m3-act" name="2. Activity Swimlanes KDS">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="act_title" value="&lt;b&gt;ACTIVITY DIAGRAM (SWIMLANES) — TÁCH LUỒNG QUẦY BIA / BẾP NÓNG &amp; BÁO HẾT MÓN QT2&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#0a0a0a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="1100" height="32" as="geometry"/></mxCell>
+        <mxCell id="lane1" value="Phục vụ (M2)" style="swimlane;horizontal=1;startSize=30;fillColor=#fef3f2;strokeColor=#d92b21;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="60" width="260" height="650" as="geometry"/></mxCell>
+        <mxCell id="lane2" value="Hệ thống M3 (Service &amp; DB)" style="swimlane;horizontal=1;startSize=30;fillColor=#f8fafc;strokeColor=#0a0a0a;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="290" y="60" width="320" height="650" as="geometry"/></mxCell>
+        <mxCell id="lane3" value="Quầy rót bia (QUAY_BIA)" style="swimlane;horizontal=1;startSize=30;fillColor=#fff8eb;strokeColor=#9a5200;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="610" y="60" width="280" height="650" as="geometry"/></mxCell>
+        <mxCell id="lane4" value="Bếp nóng (BEP_NONG)" style="swimlane;horizontal=1;startSize=30;fillColor=#eef8f2;strokeColor=#136f3a;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="890" y="60" width="320" height="650" as="geometry"/></mxCell>
+        <mxCell id="a_start" value="" style="ellipse;fillColor=#0a0a0a;strokeColor=#0a0a0a;" vertex="1" parent="lane1"><mxGeometry x="115" y="55" width="28" height="28" as="geometry"/></mxCell>
+        <mxCell id="a1" value="Gửi đợt gọi món (M2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d92b21;" vertex="1" parent="lane1"><mxGeometry x="45" y="115" width="170" height="48" as="geometry"/></mxCell>
+        <mxCell id="a2" value="Kiểm tra QT2 &amp; Idempotent&#xa;Trừ tồn so_luong_con_lai" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0a0a0a;" vertex="1" parent="lane2"><mxGeometry x="55" y="115" width="210" height="54" as="geometry"/></mxCell>
+        <mxCell id="a_fork" value="" style="shape=line;strokeWidth=6;strokeColor=#0a0a0a;" vertex="1" parent="lane2"><mxGeometry x="40" y="210" width="240" height="10" as="geometry"/></mxCell>
+        <mxCell id="a3" value="Nhận phiếu bia&#xa;Bấm 1 chạm: Đã ra món" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9a5200;" vertex="1" parent="lane3"><mxGeometry x="45" y="260" width="190" height="58" as="geometry"/></mxCell>
+        <mxCell id="a4" value="Nhận nấu (DANG_LAM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#136f3a;" vertex="1" parent="lane4"><mxGeometry x="60" y="260" width="195" height="48" as="geometry"/></mxCell>
+        <mxCell id="a_dec" value="Đủ nguyên liệu?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff8eb;strokeColor=#9a5200;" vertex="1" parent="lane4"><mxGeometry x="92" y="340" width="130" height="60" as="geometry"/></mxCell>
+        <mxCell id="a5" value="Bấm Đã ra món&#xa;(DA_RA_MON)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#136f3a;" vertex="1" parent="lane4"><mxGeometry x="15" y="435" width="135" height="50" as="geometry"/></mxCell>
+        <mxCell id="a6" value="Bấm Báo hết món&#xa;(HET_MON)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#b42318;" vertex="1" parent="lane4"><mxGeometry x="170" y="435" width="135" height="50" as="geometry"/></mxCell>
+        <mxCell id="a7" value="Trigger QT2: con_mon=FALSE&#xa;Giữ phiếu cũ kèm cảnh báo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#b42318;" vertex="1" parent="lane2"><mxGeometry x="45" y="435" width="230" height="56" as="geometry"/></mxCell>
+        <mxCell id="a8" value="Đồng bộ chi_tiet_order &amp; Realtime" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0a0a0a;" vertex="1" parent="lane2"><mxGeometry x="45" y="535" width="230" height="48" as="geometry"/></mxCell>
+        <mxCell id="a_end" value="" style="ellipse;shape=doubleEllipse;fillColor=#0a0a0a;strokeColor=#0a0a0a;" vertex="1" parent="lane2"><mxGeometry x="146" y="605" width="28" height="28" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="m3-seq" name="3. Sequence KDS &amp; HET_MON">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="seq_title" value="&lt;b&gt;SEQUENCE DIAGRAM — GỬI ĐỢT MÓN (M2 → M3) &amp; BÁO HẾT MÓN QT2&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="900" height="32" as="geometry"/></mxCell>
+        <mxCell id="s_m2" value="M2OrderService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#d92b21;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="70" width="140" height="44" as="geometry"/></mxCell>
+        <mxCell id="s_ui" value=":ManHinhKDS (/kds)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="280" y="70" width="160" height="44" as="geometry"/></mxCell>
+        <mxCell id="s_ctrl" value=":M3MenuKdsService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f2;strokeColor=#136f3a;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="530" y="70" width="170" height="44" as="geometry"/></mxCell>
+        <mxCell id="s_repo" value=":IMenuKdsRepository / DB" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f2f2f2;strokeColor=#0a0a0a;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="790" y="70" width="180" height="44" as="geometry"/></mxCell>
+        <mxCell id="sm1" value="1. dispatch_order_items(don_id, items)" style="endArrow=classic;html=1;" edge="1" parent="1" source="s_m2" target="s_ctrl"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="sm2" value="2. Kiểm tra QT2, trừ tồn &amp; tạo phiếu 2 trạm" style="endArrow=classic;html=1;" edge="1" parent="1" source="s_ctrl" target="s_repo"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="sm3" value="3. PATCH /kds/tickets/{id}/status (HET_MON)" style="endArrow=classic;html=1;strokeColor=#b42318;" edge="1" parent="1" source="s_ui" target="s_ctrl"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="sm4" value="4. mark_item_out_of_stock(ma_mon) &amp; sync M2" style="endArrow=classic;html=1;strokeColor=#b42318;" edge="1" parent="1" source="s_ctrl" target="s_repo"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="m3-class" name="4. BCE Class &amp; Statechart">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="cl_title" value="&lt;b&gt;THIẾT KẾ LỚP M3 (BCE + REPOSITORY) &amp; MÁY TRẠNG THÁI KDS TÁCH 2 TRẠM&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="950" height="32" as="geometry"/></mxCell>
+        <mxCell id="c_iface" value="&lt;div style=&quot;background:#f2f2f2;padding:4px;font-weight:bold;text-align:center;&quot;&gt;«interface» IMenuKdsService&lt;/div&gt;&lt;div style=&quot;padding:6px;text-align:left;&quot;&gt;+ get_menu_item_snapshot(mon_id)&lt;br/&gt;+ dispatch_order_items(don_id, items)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=0;fillColor=#ffffff;strokeColor=#0a0a0a;" vertex="1" parent="1"><mxGeometry x="60" y="90" width="260" height="90" as="geometry"/></mxCell>
+        <mxCell id="c_svc" value="&lt;div style=&quot;background:#eef8f2;padding:4px;font-weight:bold;text-align:center;&quot;&gt;«control» M3MenuKdsService&lt;/div&gt;&lt;div style=&quot;padding:6px;text-align:left;&quot;&gt;- _repo: IMenuKdsRepository&lt;br/&gt;+ create_item / patch_availability&lt;br/&gt;+ update_ticket_status(ma_phieu, status)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=0;fillColor=#ffffff;strokeColor=#136f3a;" vertex="1" parent="1"><mxGeometry x="60" y="240" width="280" height="110" as="geometry"/></mxCell>
+        <mxCell id="c_repo" value="&lt;div style=&quot;background:#eff6ff;padding:4px;font-weight:bold;text-align:center;&quot;&gt;«interface» IMenuKdsRepository&lt;/div&gt;&lt;div style=&quot;padding:6px;text-align:left;&quot;&gt;+ LocalSQLiteM3Repository&lt;br/&gt;+ SupabaseM3Repository&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=0;fillColor=#ffffff;strokeColor=#1d4ed8;" vertex="1" parent="1"><mxGeometry x="440" y="245" width="240" height="95" as="geometry"/></mxCell>
+        <mxCell id="c_ent" value="&lt;div style=&quot;background:#fff8eb;padding:4px;font-weight:bold;text-align:center;&quot;&gt;«entity» DanhMucMon / MonAn / PhieuCheBien&lt;/div&gt;&lt;div style=&quot;padding:6px;text-align:left;&quot;&gt;don_gia &gt; 0 | con_mon | so_luong_con_lai&lt;br/&gt;tram_che_bien | trang_thai (FSM)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=0;fillColor=#ffffff;strokeColor=#9a5200;" vertex="1" parent="1"><mxGeometry x="440" y="90" width="310" height="95" as="geometry"/></mxCell>
+        <mxCell id="ce1" value="implements" style="endArrow=block;endFill=0;dashed=1;strokeColor=#0a0a0a;" edge="1" parent="1" source="c_svc" target="c_iface"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce2" value="uses" style="endArrow=open;strokeColor=#0a0a0a;" edge="1" parent="1" source="c_svc" target="c_repo"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce3" value="manages" style="endArrow=open;strokeColor=#0a0a0a;" edge="1" parent="1" source="c_repo" target="c_ent"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
