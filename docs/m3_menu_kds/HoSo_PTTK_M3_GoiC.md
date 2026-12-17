@@ -7,8 +7,6 @@
   - Nguồn Draw.io 4 tab chỉnh sửa được: `docs/m3_menu_kds/M3_Sodo_PTTK.drawio`
   - Ảnh PNG minh họa: `docs/m3_menu_kds/diagrams/UC_M3.png`, `Activity_KDS_Swimlane.png`, `Sequence_KDS_HetMon.png`, `Class_State_M3.png`
 
----
-
 ## CHƯƠNG 1: ĐẶC TẢ YÊU CẦU & USE CASE PHÂN HỆ 3 (Bài 2, 7, A1, A2)
 
 ### 1.1. Mô hình hóa Quy trình Điều phối KDS & Kiểm soát Hết món (Activity Swimlanes)
@@ -104,16 +102,12 @@
 - **Performance:** Index kép `(tram_che_bien, trang_thai, thoi_gian_tao)` giúp truy vấn hàng đợi KDS < 100ms; Realtime Supabase + polling 8s.
 - **Supportability:** Giao tiếp M2 qua Protocol `IMenuKdsService` + `IMenuKdsRepository` tách rời khỏi SQLite/PostgreSQL.
 
----
-
 ## CHƯƠNG 2: MÃ HÓA & ER 3 MỨC PHÂN HỆ 3 (Bài 4)
 
 - **Mã hóa (`ma_mon_code`):** `M-BIA01..04` (Bia hơi/chai), `M-DU01..03` (Đồ uống khác), `M-NN01..04` (Đồ nhắm nhanh), `M-BC01..04` (Món nướng/xào/lẩu).
 - **Biến đổi ER nhánh M3:**
   - *ER Mở rộng → Kinh điển:* Thuộc tính phân trạm `Quầy bia / Bếp nóng` chuẩn hóa thành thực thể `danh_muc_mon` (`1–N` với `mon_an`) để không lặp tên trạm trên từng món.
   - *ER Kinh điển → Hạn chế (Quy tắc 5):* Liên kết `1–1` giữa `chi_tiet_order` và `phieu_che_bien` biểu diễn qua khóa ngoại `ma_chi_tiet UNIQUE`.
-
----
 
 ## CHƯƠNG 3: PHÂN TÍCH & THIẾT KẾ HƯỚNG ĐỐI TƯỢNG OOAD (Bài 8, 9, 10)
 
@@ -128,8 +122,6 @@
 - **Phiếu chế biến (`phieu_che_bien`):** ~1.500–3.000 dòng/ngày, truy vấn liên tục mỗi 8 giây hoặc qua Realtime stream; có index `(tram_che_bien, trang_thai, thoi_gian_tao)` để không quét toàn bảng khi bàn đông.
 
 *(Chi tiết Sequence & Communication Diagram + Class Diagram + Statechart xem trong `Sequence_KDS_HetMon.png` và `Class_State_M3.png`.)*
-
----
 
 ## CHƯƠNG 4: THIẾT KẾ CSDL 3NF, TỪ ĐIỂN DỮ LIỆU 8 CỘT & REST API (Bài 6a, 6b)
 
@@ -207,10 +199,10 @@
 | `POST` | `/api/v1/kds/dispatch` | `PHUC_VU`, `QUAN_LY` | Đẩy phiếu KDS idempotent theo đợt gọi |
 | `PATCH` | `/api/v1/kds/tickets/{ma_phieu}/status` | `BEP_QUAY_BIA`, `QUAN_LY` (+`PHUC_VU` hủy chờ) | Cập nhật tiến độ KDS (`QUAY_BIA` 1 chạm / `BEP_NONG` 2 bước / `HET_MON`) |
 
----
-
 ## CHƯƠNG 5: CÀI ĐẶT MÔ PHỎNG & KẾT QUẢ KIỂM THỬ
 
 - **Backend:** FastAPI (`m3_menu_kds`), Dual Repository (`LocalSQLiteM3Repository` & `SupabaseM3Repository`).
 - **Frontend:** Next.js App Router (`/menu`, `/kds`) tích hợp Supabase Realtime + fallback polling `8s`.
-- **Kết quả kiểm thử tự động (`python -m pytest -v`):** **`16/16 PASS`** trên 4 test suites (trong đó `5/5` case chuyên sâu của `test_m3_menu_kds.py` bao gồm kiểm thử tích hợp live M2 ↔ M3).
+- **Dữ liệu mẫu (`supabase/migrations/005_seed.sql`):** Idempotent cho M1 (`3` khu vực, `10` bàn), M3 (`4` danh mục, `15` món bia hơi/đồ nhắm) và đơn mẫu `DPV-SEED-001` trên `SV-01` (2 đợt gọi + phiếu KDS tách 2 trạm), tự động gắn FK liên phân hệ qua `fn_m3_attach_m2_fks()` / `fn_m2_attach_m3_fk()`.
+- **Kết quả kiểm thử tự động (`python -m pytest -v`, ngày `2026-12-18` trên `c6b23ad`):** **`74/74 PASS`** trên đủ **5 test suites** (`Stage 1`: `4`, `M1`: `3`, `M2`: `4`, `M3`: `5`, `M4`: `58` — `0` lỗi).
+- **Kiểm thử chéo 4 phân hệ (`docs/shared/QA_Cheo.md`):** **`4/4 PASS`** (`PT-01..PT-04`, `57` OpenAPI endpoints không xung đột route; ghi nhận `INT-01` & `INT-02` trong `docs/shared/BugLog.md`).

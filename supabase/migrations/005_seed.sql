@@ -62,6 +62,77 @@ INSERT INTO public.mon_an (ma_mon_code, ten_mon, ma_danh_muc, don_vi_tinh, don_g
 ON CONFLICT (ma_mon_code) DO NOTHING;
 
 -- ============================================================================
--- TODO (Sau khi Gói B & Gói D merge 002 & 004):
---   - Bổ sung dữ liệu mẫu cho don_phuc_vu, chi_tiet_order, phieu_che_bien, ca_lam_viec, hoa_don.
+-- 5. Đảm bảo FK liên phân hệ M2 <-> M3 được gắn & Seed đơn phục vụ mẫu (Idempotent)
 -- ============================================================================
+DO $$
+DECLARE
+    v_ban_id   UUID;
+    v_don_id   UUID := '88888888-8888-8888-8888-888888888901';
+    v_ct1      UUID := '99999999-9999-9999-9999-999999999911';
+    v_ct2      UUID := '99999999-9999-9999-9999-999999999912';
+    v_ct3      UUID := '99999999-9999-9999-9999-999999999913';
+    v_ct4      UUID := '99999999-9999-9999-9999-999999999914';
+    v_m_bia1   UUID;
+    v_m_bia2   UUID;
+    v_m_lac    UUID;
+    v_m_boxao  UUID;
+BEGIN
+    IF to_regprocedure('public.fn_m3_attach_m2_fks()') IS NOT NULL THEN
+        PERFORM public.fn_m3_attach_m2_fks();
+    END IF;
+    IF to_regprocedure('public.fn_m2_attach_m3_fk()') IS NOT NULL THEN
+        PERFORM public.fn_m2_attach_m3_fk();
+    END IF;
+
+    IF to_regclass('public.don_phuc_vu') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.don_phuc_vu WHERE ma_don_code = 'DPV-SEED-001') THEN
+        SELECT ma_ban INTO v_ban_id FROM public.ban WHERE so_ban = 'SV-01' LIMIT 1;
+
+        IF v_ban_id IS NOT NULL
+           AND NOT EXISTS (
+               SELECT 1 FROM public.don_phuc_vu_ban WHERE ma_ban = v_ban_id AND dang_phuc_vu = TRUE
+           ) THEN
+            SELECT ma_mon INTO v_m_bia1  FROM public.mon_an WHERE ma_mon_code = 'M-BIA01' LIMIT 1;
+            SELECT ma_mon INTO v_m_bia2  FROM public.mon_an WHERE ma_mon_code = 'M-BIA02' LIMIT 1;
+            SELECT ma_mon INTO v_m_lac   FROM public.mon_an WHERE ma_mon_code = 'M-NN01'  LIMIT 1;
+            SELECT ma_mon INTO v_m_boxao FROM public.mon_an WHERE ma_mon_code = 'M-BC01'  LIMIT 1;
+
+            IF v_m_bia1 IS NOT NULL AND v_m_bia2 IS NOT NULL AND v_m_lac IS NOT NULL AND v_m_boxao IS NOT NULL THEN
+                INSERT INTO public.don_phuc_vu (ma_don, ma_don_code, so_khach, dot_hien_tai, trang_thai, ghi_chu)
+                VALUES (v_don_id, 'DPV-SEED-001', 4, 2, 'DANG_MO', 'Đơn mẫu 2 đợt tại SV-01');
+
+                INSERT INTO public.don_phuc_vu_ban (ma_don, ma_ban, la_ban_chinh, dang_phuc_vu)
+                VALUES (v_don_id, v_ban_id, TRUE, TRUE);
+
+                UPDATE public.ban SET trang_thai = 'DANG_PHUC_VU', updated_at = NOW() WHERE ma_ban = v_ban_id;
+
+                INSERT INTO public.chi_tiet_order (
+                    ma_chi_tiet, ma_don, ma_mon, ten_mon_snapshot, don_vi_tinh_snapshot,
+                    tram_che_bien, dot_goi, so_luong, don_gia_tai_thoi_diem_goi, ghi_chu, trang_thai
+                ) VALUES
+                    (v_ct1, v_don_id, v_m_bia1,  'Bia hơi Hà Nội (cốc 330ml)', 'Cốc',  'QUAY_BIA', 1, 4, 12000,  'Rót ít bọt', 'DA_RA_MON'),
+                    (v_ct2, v_don_id, v_m_lac,   'Lạc luộc muối vừng',          'Đĩa',  'BEP_NONG', 1, 1, 25000,  NULL,         'DA_RA_MON'),
+                    (v_ct3, v_don_id, v_m_boxao, 'Bò xào cần tỏi',              'Đĩa',  'BEP_NONG', 1, 1, 145000, 'Ít cay, không hành', 'DANG_LAM'),
+                    (v_ct4, v_don_id, v_m_bia2,  'Bia hơi Hà Nội (bình 1 lít)', 'Bình', 'QUAY_BIA', 2, 2, 35000,  'Đợt 2',      'CHO_CHE_BIEN')
+                ON CONFLICT (ma_chi_tiet) DO NOTHING;
+
+                INSERT INTO public.phieu_che_bien (
+                    ma_don, ma_chi_tiet, ma_mon, so_ban, dot_goi, so_luong, ghi_chu, tram_che_bien, trang_thai
+                ) VALUES
+                    (v_don_id, v_ct1, v_m_bia1,  'SV-01', 1, 4, 'Rót ít bọt',        'QUAY_BIA', 'DA_RA_MON'),
+                    (v_don_id, v_ct2, v_m_lac,   'SV-01', 1, 1, NULL,                'BEP_NONG', 'DA_RA_MON'),
+                    (v_don_id, v_ct3, v_m_boxao, 'SV-01', 1, 1, 'Ít cay, không hành', 'BEP_NONG', 'DANG_LAM'),
+                    (v_don_id, v_ct4, v_m_bia2,  'SV-01', 2, 2, 'Đợt 2',             'QUAY_BIA', 'CHO_CHE_BIEN')
+                ON CONFLICT (ma_chi_tiet) DO NOTHING;
+
+                INSERT INTO public.lich_su_ban (loai_bien_dong, ma_don_nguon, ma_ban_nguon, chi_tiet)
+                VALUES ('MO_BAN', v_don_id, v_ban_id, 'Seed mẫu đơn DPV-SEED-001 tại bàn SV-01');
+            END IF;
+        END IF;
+    END IF;
+END
+$$;
+
+-- Lưu ý M4 (ca_lam_viec, hoa_don): yêu cầu ma_nv thuộc auth.users hợp lệ (THU_NGAN),
+-- nên dữ liệu ca & hóa đơn được tạo qua giao diện /cashier hoặc bộ mock M4 sau khi tạo tài khoản Auth.
+
