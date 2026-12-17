@@ -10,16 +10,12 @@
 | Bảo vệ RBAC tầng API (Bếp chỉ đổi trạng thái món) | `backend/app/modules/m3_menu_kds/router.py` | `patch_menu_item_availability` / `update_kds_ticket_status` | 145 / 197 | Dùng `require_roles` tách quyền: `BEP_QUAY_BIA` bật/tắt `con_mon` ở `/availability` nhưng bị chặn `403` nếu gọi `PATCH /menu/items/{id}` sửa giá. |
 | Ràng buộc động QT2 & Gắn FK có điều kiện tại DB | `supabase/migrations/003_m3_menu_kds.sql` | `fn_m3_mark_item_out_of_stock` / `fn_m3_attach_m2_fks` | 116 / 60 | Trigger PostgreSQL tự khóa `mon_an.con_mon = FALSE` khi có phiếu `HET_MON`; `fn_m3_attach_m2_fks` gắn FK sang M2 sau khi `002` chạy xong. |
 
----
-
 ## 2. Kịch bản Live Extension (Chứng minh Open/Closed Principle)
 - **Đề bài giả lập:** Nhà hàng mở thêm khu vực **Quầy Lẩu / Nướng riêng (`QUAY_LAU`)** với luồng trạng thái riêng (hoặc đổi cách lưu trữ sang Postgres SQLAlchemy trực tiếp).
 - **Các bước demo trực tiếp (< 3 phút, không phá logic điều phối lõi):**
   1. **Mở rộng trạm chế biến:** Thêm giá trị enum vào `StationType` và thêm 1 entry cấu hình vào dictionary `_STATION_TRANSITIONS` (`service.py` dòng 28–38) — toàn bộ hàm `update_ticket_status` và `dispatch_order_items` tự hoạt động mà không cần sửa `if/else` rải rác.
   2. **Mở rộng tầng lưu trữ (DIP):** Tạo lớp `SqlAlchemyM3Repository` triển khai đúng Protocol `IMenuKdsRepository` (`repository.py` dòng 10), truyền vào `M3MenuKdsService(repo=...)` mà không sửa bất kỳ dòng nghiệp vụ nào trong `service.py`.
   3. Chạy `python -m pytest tests/test_m3_menu_kds.py -v` xác nhận `5/5 PASS`.
-
----
 
 ## 3. Kịch bản Fault Injection (Chứng minh khả năng bắt lỗi)
 1. **Chặn món giá 0đ (chống spam/abuse):**
@@ -32,16 +28,12 @@
    - *Cấy lỗi:* Bếp chuyển 1 phiếu sang `HET_MON`, ngay sau đó Phục vụ gọi thêm món đó qua M2.
    - *Phản ứng:* `get_menu_item_snapshot` ném `409 Conflict` (`Vi phạm QT2`), trong khi phiếu `CHO_CHE_BIEN` của bàn khác vẫn còn nguyên kèm `mon_da_het = true`.
 
----
-
 ## 4. Phân bổ Thời lượng Thuyết trình Nhóm (12 phút)
 - `00:00 – 02:30`: Giới thiệu bài toán nhà hàng bia hơi (5 đặc thù), Khảo sát 4 phần mềm & Cây phân cấp 3 cấp (**Gói B**).
 - `02:30 – 05:30`: Kiến trúc phân tầng Next.js + FastAPI + Supabase, Quy trình RUP, Phân hệ 1 & Demo mở/đặt bàn (**Gói A**).
 - `05:30 – 08:30`: Phân hệ 2 (Mở bàn, Gọi món nhiều đợt, Chuyển/Gộp/Tách bàn, Hủy món Manager Override) (**Gói B**).
 - `08:30 – 10:30`: **Phân hệ 3 & CSDL toàn cục (`Gói C — Long`):** Giải trình ER 3 mức → 3NF 14 bảng & Phi chuẩn QT3; Demo KDS tách 2 trạm (`QUAY_BIA` 1 chạm vs `BEP_NONG`), Báo hết món QT2 & kết quả **`74/74 PASS`** (`5` suites) + `PT-01..PT-04`.
 - `10:30 – 12:00`: Phân hệ 4 (Thu ngân, Hóa đơn QR/Tiền mặt, Chốt ca, Báo cáo) & Tổng kết (**Gói D**).
-
----
 
 ## 5. Đóng gói Portfolio / CV & 5 Câu hỏi Phỏng vấn Xoáy sâu (Project Focus Coach)
 

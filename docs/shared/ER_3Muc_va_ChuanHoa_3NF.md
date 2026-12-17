@@ -7,8 +7,6 @@
   - Nguồn DBML mở trên `dbdiagram.io`: `docs/shared/schema_14_bang.dbml`
   - Ảnh minh họa trực quan: `docs/shared/diagrams/ER_MoRong_ToanCuc.png`, `ER_KinhDien_ToanCuc.png`, `ER_HanChe_14Bang.png`
 
----
-
 ## CHƯƠNG 2 (TOÀN CỤC): MÔ HÌNH ER 3 MỨC (Bài 4)
 
 ### 2.1. Quy ước Mã hóa Đối tượng (5 Tiêu chuẩn chất lượng mã — Slide 4 Bài 4)
@@ -22,8 +20,6 @@ Mỗi thực thể trong hệ thống kết hợp **khóa chính kỹ thuật (`
 | **Đơn phục vụ** (`don_phuc_vu.ma_don_code`) | Mã hóa phân đoạn + liên tiếp | `DPV-YYYYMMDD-NNN` (VD: `DPV-20261217-001`) | Phân biệt ngày phục vụ, không trùng, hỗ trợ 999+ đơn/ngày |
 | **Hóa đơn** (`hoa_don.so_hoa_don`) | Mã hóa phân đoạn + liên tiếp | `HD-YYYYMMDD-NNN` (VD: `HD-20261217-015`) | Đối soát thu ngân theo ca/ngày nhanh, không nhập nhằng |
 | **Khóa kỹ thuật** (PK 14 bảng) | UUID ngẫu nhiên (`gen_random_uuid()`) | `UUID v4` (36 ký tự chuẩn RFC 4122) | Đảm bảo duy nhất toàn cục, không lộ quy mô dữ liệu |
-
----
 
 ### 2.2. Quá trình Biến đổi Mô hình ER 3 Mức (Từ Thực tế → CSDL Quan hệ)
 
@@ -60,8 +56,6 @@ Mô tả trực tiếp thế giới thực của nhà hàng bia hơi gồm các 
    - `Đơn phục vụ` — `Món ăn` (`M–N`) → đã có thực thể trung gian `chi_tiet_order` (`ma_don`, `ma_mon`, `dot_goi`).
 - **Kết quả:** Đạt trọn vẹn **14 bảng**, chỉ tồn tại liên kết 2 ngôi `1–N` và `1–1` ràng buộc `UNIQUE`.
 
----
-
 ## CHƯƠNG 4 (MỤC 4.2 TOÀN CỤC): CHỨNG MINH CHUẨN HÓA 3NF & PHI CHUẨN CÓ CHỦ ĐÍCH (Bài 6b)
 
 ### 4.1. Chứng minh 1NF → 2NF → 3NF cho toàn bộ 14 bảng (Slides 6–8 Bài 6b)
@@ -86,8 +80,6 @@ Mô tả trực tiếp thế giới thực của nhà hàng bia hơi gồm các 
 | 14 | `hoa_don` (M4) | `ma_hoa_don` | `ma_hoa_don → {so_hoa_don, ma_don, ma_ca, ma_nv, ma_ban, thoi_gian, phuong_thuc, tien_mon, loai_giam_gia, gia_tri_giam, vat_phan_tram, tien_khach_dua}` *(kèm cột tính sẵn & `don_snapshot`)* | **3NF*** |
 
 *(Ghi chú: Cả 14 bảng dùng khóa đơn `UUID`, thuộc tính đơn trị nên mặc định thỏa 1NF & 2NF. Những bảng đánh dấu `3NF*` có các cột **Phi chuẩn hóa có chủ đích** được giải trình chuẩn Slide 13 Bài 6b ngay dưới đây.)*
-
----
 
 ### 4.2. Giải trình Phi chuẩn hóa Có chủ đích (Slide 13 Bài 6b)
 
