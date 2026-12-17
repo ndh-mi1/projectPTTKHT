@@ -1,0 +1,263 @@
+// ============================================================================
+// LƯỢC ĐỒ CSDL QUAN HỆ TOÀN CỤC (ER HẠN CHẾ — 14 BẢNG, CHUẨN 3NF)
+// Đồ án Nhóm 11 — Môn Phân tích Thiết kế Hệ thống (MI3120)
+// Nhiệm vụ chung Gói C (Nguyễn Hoàng Long — 202418938)
+// Mở trực tiếp trên: https://dbdiagram.io/d
+// Đồng bộ 100% với supabase/migrations/000, 001, 002, 003, 004
+// ============================================================================
+
+Enum user_role {
+  PHUC_VU
+  BEP_QUAY_BIA
+  THU_NGAN
+  QUAN_LY
+}
+
+Enum table_status {
+  TRONG
+  DANG_PHUC_VU
+  DA_DAT
+  CHO_THANH_TOAN
+}
+
+Enum reservation_status {
+  CHO_DEN
+  DA_NHAN_BAN
+  DA_HUY
+  QUA_GIO
+}
+
+Enum station_type {
+  QUAY_BIA
+  BEP_NONG
+}
+
+Enum order_status {
+  DANG_MO
+  CHO_THANH_TOAN
+  DA_THANH_TOAN
+  DA_HUY
+}
+
+Enum kds_status {
+  CHO_CHE_BIEN
+  DANG_LAM
+  DA_RA_MON
+  DA_HUY
+  HET_MON
+}
+
+Enum payment_method {
+  TIEN_MAT
+  CHUYEN_KHOAN_QR
+}
+
+// ============================================================================
+// PHÂN HỆ 1 (Gói A): Khu vực, Bàn, Đặt bàn & Nhân viên (5 bảng)
+// ============================================================================
+
+Table nhan_vien [headercolor: #1d4ed8] {
+  ma_nv uuid [pk]
+  auth_user_id uuid [unique, note: 'Liên kết 1-1 tới Supabase auth.users(id)']
+  ho_ten varchar(100) [not null]
+  ten_dang_nhap varchar(50) [not null, unique]
+  vai_tro user_role [not null, default: 'PHUC_VU', note: 'Quy tắc 4.1: phân loại 4 vai trò nhân viên']
+  so_dien_thoai varchar(15)
+  trang_thai boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table khu_vuc [headercolor: #1d4ed8] {
+  ma_khu_vuc uuid [pk]
+  ten_khu_vuc varchar(80) [not null, unique]
+  mo_ta text
+  thu_tu int [not null, default: 1]
+  created_at timestamptz [not null]
+}
+
+Table ban [headercolor: #1d4ed8] {
+  ma_ban uuid [pk]
+  so_ban varchar(20) [not null, unique, note: 'VD: SV-01, TN-02, VIP-01']
+  suc_chua int [not null, note: 'CHECK (suc_chua > 0)']
+  trang_thai table_status [not null, default: 'TRONG']
+  ma_khu_vuc uuid [not null, ref: > khu_vuc.ma_khu_vuc]
+  ghi_chu text
+  updated_at timestamptz [not null]
+}
+
+Table khach_hang [headercolor: #1d4ed8] {
+  ma_kh uuid [pk]
+  ten_kh varchar(100) [not null]
+  so_dien_thoai varchar(15) [not null, unique]
+  ghi_chu text
+  created_at timestamptz [not null]
+}
+
+Table dat_ban [headercolor: #1d4ed8] {
+  ma_dat_ban uuid [pk]
+  ma_ban uuid [not null, ref: > ban.ma_ban]
+  ma_kh uuid [not null, ref: > khach_hang.ma_kh]
+  ma_nv uuid [ref: > nhan_vien.ma_nv]
+  thoi_gian_den timestamptz [not null]
+  so_khach int [not null, note: 'CHECK (so_khach > 0)']
+  trang_thai reservation_status [not null, default: 'CHO_DEN', note: 'Quá 15p tự chuyển QUA_GIO']
+  ghi_chu text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+// ============================================================================
+// PHÂN HỆ 2 (Gói B): Phục vụ bàn, Gọi món & Biến động bàn (4 bảng)
+// ============================================================================
+
+Table don_phuc_vu [headercolor: #d92b21] {
+  ma_don uuid [pk]
+  ma_don_code varchar(30) [not null, unique, note: 'DPV-YYYYMMDD-NNN']
+  ma_nv uuid [ref: > nhan_vien.ma_nv]
+  ma_dat_ban uuid [ref: > dat_ban.ma_dat_ban]
+  so_khach int [not null, default: 1]
+  dot_hien_tai int [not null, default: 0]
+  trang_thai order_status [not null, default: 'DANG_MO']
+  don_goc_id uuid [ref: > don_phuc_vu.ma_don, note: 'Đơn cha khi tách đơn tại chỗ']
+  don_gop_vao_id uuid [ref: > don_phuc_vu.ma_don, note: 'Đơn đích khi bị gộp']
+  ghi_chu text
+  thoi_gian_mo timestamptz [not null]
+  thoi_gian_dong timestamptz
+  updated_at timestamptz [not null]
+}
+
+Table don_phuc_vu_ban [headercolor: #d92b21] {
+  ma_don_ban uuid [pk, note: 'Quy tắc 6: thực thể hóa liên kết M-N don_phuc_vu - ban']
+  ma_don uuid [not null, ref: > don_phuc_vu.ma_don]
+  ma_ban uuid [not null, ref: > ban.ma_ban]
+  la_ban_chinh boolean [not null, default: false]
+  dang_phuc_vu boolean [not null, default: true, note: 'QT1: Partial UNIQUE(ma_ban) WHERE dang_phuc_vu = TRUE']
+  thoi_gian_gan timestamptz [not null]
+  thoi_gian_roi timestamptz
+}
+
+Table chi_tiet_order [headercolor: #d92b21] {
+  ma_chi_tiet uuid [pk]
+  ma_don uuid [not null, ref: > don_phuc_vu.ma_don]
+  ma_mon uuid [not null, ref: > mon_an.ma_mon]
+  ten_mon_snapshot varchar(120) [not null, note: 'Phi chuẩn có chủ đích']
+  don_vi_tinh_snapshot varchar(30) [not null, default: 'Phần']
+  tram_che_bien station_type [not null]
+  dot_goi int [not null, default: 1]
+  so_luong int [not null, note: 'CHECK (so_luong > 0)']
+  don_gia_tai_thoi_diem_goi numeric(12,0) [not null, note: 'QT3: chốt đơn giá lúc gọi (> 0)']
+  thanh_tien numeric(12,0) [note: 'GENERATED ALWAYS AS (so_luong * don_gia_tai_thoi_diem_goi) STORED']
+  ghi_chu text
+  trang_thai kds_status [not null, default: 'CHO_CHE_BIEN']
+  nguoi_goi uuid [ref: > nhan_vien.ma_nv]
+  nguoi_duyet_huy uuid [ref: > nhan_vien.ma_nv, note: 'Bắt buộc QUAN_LY khi hủy DANG_LAM/DA_RA_MON']
+  ly_do_huy text
+  thoi_gian_goi timestamptz [not null]
+  thoi_gian_huy timestamptz
+  updated_at timestamptz [not null]
+}
+
+Table lich_su_ban [headercolor: #d92b21] {
+  ma_lich_su uuid [pk]
+  loai_bien_dong varchar(30) [not null, note: 'MO_BAN | CHUYEN_BAN | GOP_BAN | TACH_BAN | TACH_DON | YEU_CAU_THANH_TOAN | DONG_DON']
+  ma_don_nguon uuid [not null, ref: > don_phuc_vu.ma_don]
+  ma_don_dich uuid [ref: > don_phuc_vu.ma_don]
+  ma_ban_nguon uuid [ref: > ban.ma_ban]
+  ma_ban_dich uuid [ref: > ban.ma_ban]
+  nguoi_thuc_hien uuid [ref: > nhan_vien.ma_nv]
+  chi_tiet text
+  thoi_gian timestamptz [not null]
+}
+
+// ============================================================================
+// PHÂN HỆ 3 (Gói C): Thực đơn & Điều phối KDS Quầy bia / Bếp nóng (3 bảng)
+// ============================================================================
+
+Table danh_muc_mon [headercolor: #136f3a] {
+  ma_danh_muc uuid [pk]
+  ten_danh_muc varchar(80) [not null, unique]
+  tram_che_bien station_type [not null, note: 'QUAY_BIA | BEP_NONG']
+  thu_tu int [not null, default: 1]
+  trang_thai boolean [not null, default: true]
+  created_at timestamptz [not null]
+}
+
+Table mon_an [headercolor: #136f3a] {
+  ma_mon uuid [pk]
+  ma_mon_code varchar(20) [not null, unique, note: 'VD: M-BIA01, M-NN02, M-BC01']
+  ten_mon varchar(120) [not null]
+  ma_danh_muc uuid [not null, ref: > danh_muc_mon.ma_danh_muc]
+  don_vi_tinh varchar(30) [not null]
+  don_gia numeric(12,0) [not null, note: 'CHECK (don_gia > 0), chặn món 0đ']
+  con_mon boolean [not null, default: true, note: 'QT2: hết món khóa gọi mới']
+  so_luong_con_lai int [note: 'NULL = gạt tay; >= 0 = tự trừ tồn & khóa ở 0']
+  mo_ta text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table phieu_che_bien [headercolor: #136f3a] {
+  ma_phieu uuid [pk]
+  ma_don uuid [not null, ref: > don_phuc_vu.ma_don]
+  ma_chi_tiet uuid [not null, unique, ref: - chi_tiet_order.ma_chi_tiet, note: 'Quy tắc 5: 1-1 & idempotent']
+  ma_mon uuid [not null, ref: > mon_an.ma_mon]
+  so_ban varchar(20) [not null, note: 'Phi chuẩn có chủ đích để hiển thị KDS tức thời']
+  dot_goi int [not null, default: 1]
+  so_luong int [not null, note: 'CHECK (so_luong > 0)']
+  ghi_chu text
+  tram_che_bien station_type [not null, note: 'Phi chuẩn có chủ đích giữ lịch sử trạm khi đổi danh mục']
+  trang_thai kds_status [not null, default: 'CHO_CHE_BIEN']
+  nguoi_xu_ly uuid [ref: > nhan_vien.ma_nv]
+  thoi_gian_tao timestamptz [not null]
+  thoi_gian_cap_nhat timestamptz [not null]
+}
+
+// ============================================================================
+// PHÂN HỆ 4 (Gói D): Thu ngân, Hóa đơn & Ca làm việc (2 bảng)
+// ============================================================================
+
+Table ca_lam_viec [headercolor: #7c3aed] {
+  ma_ca uuid [pk]
+  ma_nv uuid [not null, ref: > nhan_vien.ma_nv]
+  ten_thu_ngan varchar(150) [not null]
+  bat_dau timestamptz [not null]
+  ket_thuc timestamptz
+  tien_dau_ca numeric(16,0) [not null]
+  tien_thuc_te numeric(16,0)
+  ghi_chu varchar(500) [not null, default: '']
+
+  indexes {
+    (ma_ca, ma_nv) [unique]
+  }
+}
+
+Table hoa_don [headercolor: #7c3aed] {
+  ma_hoa_don uuid [pk]
+  so_hoa_don varchar(80) [not null, unique, note: 'HD-YYYYMMDD-NNN']
+  ma_don uuid [not null, unique, ref: - don_phuc_vu.ma_don, note: 'Quy tắc 5: liên kết 1-1 đơn phục vụ - hóa đơn']
+  ma_ca uuid [not null]
+  ma_nv uuid [not null, ref: > nhan_vien.ma_nv]
+  ten_thu_ngan varchar(150) [not null]
+  ma_ban uuid [not null, ref: > ban.ma_ban]
+  thoi_gian timestamptz [not null]
+  phuong_thuc payment_method [not null]
+  trang_thai order_status [not null, default: 'DA_THANH_TOAN']
+  tien_mon numeric(16,0) [not null]
+  loai_giam_gia varchar(12) [not null, note: 'SO_TIEN | PHAN_TRAM']
+  gia_tri_giam numeric(18,4) [not null]
+  tien_giam numeric(16,0) [not null]
+  sau_giam_gia numeric(16,0) [not null]
+  vat_phan_tram numeric(7,4) [not null]
+  tien_vat numeric(16,0) [not null]
+  tong_thanh_toan numeric(16,0) [not null]
+  tien_khach_dua numeric(16,0)
+  tien_thua numeric(16,0) [not null]
+  don_snapshot jsonb [not null, note: 'Phi chuẩn có chủ đích — lưu snapshot đơn khi xuất bill']
+
+  indexes {
+    (ma_ca, ma_nv)
+  }
+}
+
+Ref: hoa_don.(ma_ca, ma_nv) > ca_lam_viec.(ma_ca, ma_nv)
