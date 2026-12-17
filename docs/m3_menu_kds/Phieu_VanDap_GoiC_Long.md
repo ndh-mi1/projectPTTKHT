@@ -38,7 +38,7 @@
 - `00:00 – 02:30`: Giới thiệu bài toán nhà hàng bia hơi (5 đặc thù), Khảo sát 4 phần mềm & Cây phân cấp 3 cấp (**Gói B**).
 - `02:30 – 05:30`: Kiến trúc phân tầng Next.js + FastAPI + Supabase, Quy trình RUP, Phân hệ 1 & Demo mở/đặt bàn (**Gói A**).
 - `05:30 – 08:30`: Phân hệ 2 (Mở bàn, Gọi món nhiều đợt, Chuyển/Gộp/Tách bàn, Hủy món Manager Override) (**Gói B**).
-- `08:30 – 10:30`: **Phân hệ 3 & CSDL toàn cục (`Gói C — Long`):** Giải trình ER 3 mức → 3NF 14 bảng & Phi chuẩn QT3; Demo KDS tách 2 trạm (`QUAY_BIA` 1 chạm vs `BEP_NONG`), Báo hết món QT2 & `16/16` test tự động.
+- `08:30 – 10:30`: **Phân hệ 3 & CSDL toàn cục (`Gói C — Long`):** Giải trình ER 3 mức → 3NF 14 bảng & Phi chuẩn QT3; Demo KDS tách 2 trạm (`QUAY_BIA` 1 chạm vs `BEP_NONG`), Báo hết món QT2 & kết quả **`74/74 PASS`** (`5` suites) + `PT-01..PT-04`.
 - `10:30 – 12:00`: Phân hệ 4 (Thu ngân, Hóa đơn QR/Tiền mặt, Chốt ca, Báo cáo) & Tổng kết (**Gói D**).
 
 ---
@@ -48,7 +48,11 @@
 ### Gợi ý 3 gạch đầu dòng đưa vào CV (định hướng QA Kỹ thuật / Technical BA / BrSE)
 - **Phân tích & Thiết kế CSDL 3NF (14 bảng):** Thực hiện biến đổi ER 3 mức (Mở rộng → Kinh điển → Hạn chế) và chuẩn hóa 3NF cho hệ thống POS nhà hàng bia hơi; phân tách rõ vùng phi chuẩn có chủ đích (price-snapshot & KDS routing) để ngăn dị thường hóa đơn.
 - **Đặc tả & Thiết kế Giao thức Liên module (Contract-First):** Chốt đặc tả Use Case (9 mục), State Machine tách 2 trạm (`QUAY_BIA` 1 chạm vs `BEP_NONG`), và interface `IMenuKdsService` đảm bảo tính idempotent theo `ma_chi_tiet` khi tích hợp giữa 4 nhóm phát triển song song.
-- **Kiểm thử Tự động & Điều kiện biên (`pytest`):** Xây dựng bộ test tích hợp offline (`SQLite` + FastAPI `TestClient`, `16/16 PASS` toàn hệ thống), phủ các ca biên RBAC (`401`/`403`), chặn giá `<= 0đ`, trừ tồn kho tự khóa ở `0` và đồng bộ trạng thái chéo M2 ↔ M3.
+- **Kiểm thử Tự động & Điều kiện biên (`pytest`):** Xây dựng bộ test tích hợp offline (`SQLite` + FastAPI `TestClient`, **`5/5 PASS`** cho M3 nằm trong **`74/74 PASS`** toàn hệ thống 5 suites), phủ các ca biên RBAC (`401`/`403`), chặn giá `<= 0đ`, trừ tồn kho tự khóa ở `0` và đồng bộ trạng thái chéo M2 ↔ M3.
+
+### Lưu ý giới hạn tích hợp khi vấn đáp (`docs/shared/BugLog.md`)
+- **`INT-01`:** Trong `m2_orders_service/router.py`, `M2OrderService` mặc định khởi tạo `M2MenuKdsAdapter` nội bộ; khi chạy kiểm thử tích hợp M2 ↔ M3 truyền `menu_kds_service=m3_service` thì luồng tách trạm & đồng bộ `DA_RA_MON` / `HET_MON` chạy thông suốt 100%.
+- **`INT-02`:** Ở chế độ local demo, M4 sử dụng `MockBillingRepository` trong bộ nhớ tách biệt với file SQLite `bia_hoi_m1_local.db` của M1–M3 (`data_source: "mock"`).
 
 ### 5 Câu hỏi Phỏng vấn / Vấn đáp "Xoáy sâu" (Tự kiểm tra độ làm chủ)
 1. **Tại sao bảng `phieu_che_bien` vẫn lưu `so_ban` và `tram_che_bien`, còn `chi_tiet_order` lưu `don_gia_tai_thoi_diem_goi`? Vậy có vi phạm chuẩn 3NF không?**

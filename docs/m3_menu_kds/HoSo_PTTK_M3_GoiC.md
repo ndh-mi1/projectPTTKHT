@@ -213,4 +213,6 @@
 
 - **Backend:** FastAPI (`m3_menu_kds`), Dual Repository (`LocalSQLiteM3Repository` & `SupabaseM3Repository`).
 - **Frontend:** Next.js App Router (`/menu`, `/kds`) tích hợp Supabase Realtime + fallback polling `8s`.
-- **Kết quả kiểm thử tự động (`python -m pytest -v`):** **`16/16 PASS`** trên 4 test suites (trong đó `5/5` case chuyên sâu của `test_m3_menu_kds.py` bao gồm kiểm thử tích hợp live M2 ↔ M3).
+- **Dữ liệu mẫu (`supabase/migrations/005_seed.sql`):** Idempotent cho M1 (`3` khu vực, `10` bàn), M3 (`4` danh mục, `15` món bia hơi/đồ nhắm) và đơn mẫu `DPV-SEED-001` trên `SV-01` (2 đợt gọi + phiếu KDS tách 2 trạm), tự động gắn FK liên phân hệ qua `fn_m3_attach_m2_fks()` / `fn_m2_attach_m3_fk()`.
+- **Kết quả kiểm thử tự động (`python -m pytest -v`, ngày `2026-12-18` trên `c6b23ad`):** **`74/74 PASS`** trên đủ **5 test suites** (`Stage 1`: `4`, `M1`: `3`, `M2`: `4`, `M3`: `5`, `M4`: `58` — `0` lỗi).
+- **Kiểm thử chéo 4 phân hệ (`docs/shared/QA_Cheo.md`):** **`4/4 PASS`** (`PT-01..PT-04`, `57` OpenAPI endpoints không xung đột route; ghi nhận `INT-01` & `INT-02` trong `docs/shared/BugLog.md`).
