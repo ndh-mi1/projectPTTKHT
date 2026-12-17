@@ -1,6 +1,6 @@
 ## 1.4. Lựa chọn quy trình phát triển phần mềm
 
-Nhóm lựa chọn quy trình **RUP (Rational Unified Process)** kết hợp **phát triển lặp ngắn (2 tuần)** để thực hiện hệ thống. Quy trình này phù hợp với đồ án 4 thành viên vì vừa tách được công việc song song theo Use Case và kiến trúc phân tầng, vừa có thể kiểm thử tích hợp theo từng vòng lặp ngắn trên môi trường thực tế.
+Nhóm lựa chọn quy trình **RUP (Rational Unified Process)** kết hợp **phát triển lặp ngắn (2 tuần)** để thực hiện hệ thống. Quy trình này phù hợp vì vừa tách được công việc song song theo Use Case và kiến trúc phân tầng, vừa có thể kiểm thử tích hợp theo từng vòng lặp ngắn trên môi trường thực tế.
 
 | Pha RUP | Nội dung thực hiện | Sản phẩm đầu ra |
 | :--- | :--- | :--- |
